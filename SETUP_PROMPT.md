@@ -27,11 +27,17 @@ Never paste the token into Claude, docs or messages. Save it with a hidden input
     TOKEN=$(osascript -e 'text returned of (display dialog "Paste Meta access token" default answer "" with hidden answer)') &&
     { grep -v '^META_ACCESS_TOKEN=' ~/.meta-ads/meta_ads.env; echo "META_ACCESS_TOKEN=$TOKEN"; } > ~/.meta-ads/meta_ads.env.new &&
     chmod 600 ~/.meta-ads/meta_ads.env.new && mv ~/.meta-ads/meta_ads.env.new ~/.meta-ads/meta_ads.env &&
-    echo "Token saved" || echo "Cancelled. Nothing was changed." )
+    echo "Token saved" || echo "Cancelled. Your existing settings were kept." )
 
 Run it as ONE block. It only replaces the token line and keeps everything else in the file, so it's also the command for renewing the token every 60 days. The parentheses keep `umask 077` (private files) inside the block. On other systems, do the same with `read -s TOKEN`.
 
-If you turned on Require App Secret, save it the same way, swapping META_ACCESS_TOKEN for META_APP_SECRET and the dialog text for "Paste Meta app secret".
+If you turned on Require App Secret, save the secret with this block (it replaces only the META_APP_SECRET line):
+
+  ( umask 077; touch ~/.meta-ads/meta_ads.env
+    SECRET=$(osascript -e 'text returned of (display dialog "Paste Meta app secret" default answer "" with hidden answer)') &&
+    { grep -v '^META_APP_SECRET=' ~/.meta-ads/meta_ads.env; echo "META_APP_SECRET=$SECRET"; } > ~/.meta-ads/meta_ads.env.new &&
+    chmod 600 ~/.meta-ads/meta_ads.env.new && mv ~/.meta-ads/meta_ads.env.new ~/.meta-ads/meta_ads.env &&
+    echo "App secret saved" || echo "Cancelled. Your existing settings were kept." )
 
 Then add these optional lines to the same file:
   META_AD_ACCOUNT_ID=<your ad account id, digits or act_ prefix>   (the default for every tool)
