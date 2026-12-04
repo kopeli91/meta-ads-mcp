@@ -54,8 +54,9 @@ LEVEL_NAME_FIELDS = {
     "ad": "campaign_name,adset_name,ad_id,ad_name",
 }
 DATE_PRESETS = {"today", "yesterday", "last_3d", "last_7d", "last_14d", "last_28d", "last_30d",
-                "last_90d", "this_week_mon_today", "last_week_mon_sun", "this_month", "last_month",
-                "this_quarter", "last_quarter", "this_year", "last_year", "maximum"}
+                "last_90d", "this_week_mon_today", "this_week_sun_today", "last_week_mon_sun",
+                "last_week_sun_sat", "this_month", "last_month", "this_quarter", "last_quarter",
+                "this_year", "last_year", "maximum", "data_maximum"}
 TIME_INCREMENTS = {"all_days", "monthly"} | {str(i) for i in range(1, 91)}
 
 # Validation patterns
@@ -129,7 +130,9 @@ def _check_params(params: dict) -> dict:
         if key.lower() == "fields":
             v = _check_fields(v)
         text = json.dumps(v) if isinstance(v, (dict, list)) else str(v)
-        if "://" in text:
+        # URLs are refused so a request can't point Meta's crawler somewhere. Filter values are
+        # JSON inside one parameter and never fetched, so a URL there (e.g. a link filter) is fine.
+        if "://" in text and key.lower() != "filtering":
             raise MetaError(f"URLs are not allowed in parameter {key!r}.")
         clean[key] = v
     return clean
@@ -238,7 +241,7 @@ def list_entities(
               "limit": max(1, min(int(limit), 500))}
     filtering = []
     if effective_status:
-        statuses = [_check(s, RE_STATUS, "effective_status") for s in effective_status]
+        statuses = [_check(str(s).upper(), RE_STATUS, "effective_status") for s in effective_status]
         filtering.append({"field": "effective_status", "operator": "IN", "value": statuses})
     if name_contains:
         filtering.append({"field": "name", "operator": "CONTAIN", "value": str(name_contains)[:200]})
@@ -278,7 +281,7 @@ def insights(
         "level": level,
         "fields": f"{LEVEL_NAME_FIELDS[level]},{_check_fields(fields) if fields else DEFAULT_INSIGHT_FIELDS},date_start,date_stop",
         "time_increment": str(time_increment),
-        "breakdowns": _check(breakdowns, RE_LIST, "breakdowns") if breakdowns else "",
+        "breakdowns": _check(breakdowns.replace(" ", ""), RE_LIST, "breakdowns") if breakdowns else "",
         "filtering": filtering or None,
         "limit": 500,
     }
