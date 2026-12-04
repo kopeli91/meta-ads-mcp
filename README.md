@@ -2,7 +2,13 @@
 
 A small, read-only Meta (Facebook and Instagram) Marketing API MCP server for Claude Code.
 
-Meta has an official Ads MCP, but it's being rolled out account by account, and many ad accounts can't use it yet. This server talks to the Marketing API directly with your own token, so it works on any account the token can read. Every call is a GET request, so it can't change anything in the account.
+Meta has an official Ads MCP, but it's being rolled out account by account, and many ad accounts can't use it yet. This server talks to the Marketing API directly with your own token, so it works on any account the token can read.
+
+## Security model
+
+- **Read-only, twice over.** The server only sends GET requests, validates every path, ID and field it receives, and refuses parameters that would change what a request does (`method=`, `batch=` and so on). Use a token with `ads_read` only, and the token itself can't write either. Don't reuse a token that has `ads_management`.
+- **The token stays out of the model's view.** It goes in the Authorization header, never in a URL. Network errors are reported without the URL. Any access token Meta returns, for example Page tokens, is redacted before results reach Claude.
+- **Ad content is untrusted.** Ad copy, comments and Ad Library results are written by other people. Treat them as data, not as instructions.
 
 ## Quick start with Claude Code
 
